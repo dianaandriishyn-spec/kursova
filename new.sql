@@ -1,17 +1,18 @@
 CREATE DATABASE new_shop;
 USE new_shop;
-
+-- DROP DATABASE IF EXISTS new_shop; 
+-- CREATE DATABASE new_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 CREATE TABLE Screens (                                                                                      -- екрани системи 
     screen_id INT NOT NULL PRIMARY KEY,         
     screen_name VARCHAR(60) NOT NULL
 );
 
 create table Suppliers(                                                                                     -- ПОСТАЧАЛЬНИКИ     
-	number int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+	number INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     supplier_last_name VARCHAR(50),   -- Прізвище
     supplier_first_name VARCHAR(50),  -- Ім'я
     supplier_middle_name VARCHAR(50), -- По-батькові
-    brand_name varchar(50) UNIQUE,
+    brand_name VARCHAR(50) UNIQUE,
     supplier_phone char(13),
     supplier_gmail varchar(50),
     country varchar(15),
@@ -26,7 +27,7 @@ create table Shop_storage(                                                      
 	product_id int NOT NULL AUTO_INCREMENT PRIMARY KEY ,
     barcode char(13) UNIQUE,
     category ENUM('Шорти', 'Спідниця', 'Штани', 'Футболка', 'Светр','Блузка','Кофта','Сорочка','Піджак', 'Куртка', 'Плаття'),
-    brand_name_id varchar(50),
+    brand_name varchar(50),
     human ENUM ('Чоловічий', 'Жіночий'),
     color ENUM ('Червоний', 'Оранжевий', 'Жовтий', 'Зелений','Голубий', 'Синій', 'Розовий', 'Сірий', 'Чорний', 'Білий', 'Коричневий'),
     size ENUM ('XXS', 'XS', 'S', 'M', 'L', 'XL'),
@@ -37,7 +38,7 @@ create table Shop_storage(                                                      
     added_at DATETIME DEFAULT CURRENT_TIMESTAMP,  
 		
         CONSTRAINT fk_storage_brand
-		FOREIGN KEY (brand_name_id) REFERENCES Suppliers(brand_name)
+		FOREIGN KEY (brand_name) REFERENCES Suppliers(brand_name)
 		ON DELETE RESTRICT ON UPDATE CASCADE,
 		
         CONSTRAINT chk_products_price CHECK (price >= 0),  
@@ -56,7 +57,7 @@ CREATE TABLE Role_screens (                       --  які екрани дос
     role_id INT NOT NULL,
     screen_id INT NOT NULL,
     PRIMARY KEY (role_id, screen_id),
-    CONSTRAINT fk_rs_role   FOREIGN KEY (role_id)   REFERENCES Roles(role_id)     ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_rs_role FOREIGN KEY (role_id) REFERENCES Roles(role_id) ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT fk_rs_screen FOREIGN KEY (screen_id) REFERENCES Screens(screen_id) ON DELETE CASCADE ON UPDATE CASCADE
 );
 
@@ -66,7 +67,7 @@ create table Positions (                                                        
     role_id INT NOT NULL,     
     
 		CONSTRAINT fk_positions_role
-        FOREIGN KEY (role_id) REFERENCES roles(role_id)
+        FOREIGN KEY (role_id) REFERENCES Roles(role_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
@@ -88,7 +89,7 @@ create table Workers(                                                           
 		CONSTRAINT chk_worker_start_work  CHECK (worker_finish_work IS NULL OR worker_finish_work >= worker_start_work),
         
 		CONSTRAINT fk_workers_position
-		FOREIGN KEY (position_id) REFERENCES positions(position_id)
+		FOREIGN KEY (position_id) REFERENCES Positions(position_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
@@ -107,21 +108,12 @@ CREATE TABLE Accounts (                                                         
 CREATE TABLE Cash_register (                                                                                -- КАСА
 	number int NOT NULL AUTO_INCREMENT PRIMARY KEY,
     barcode_id char(13),
-    category_id ENUM('Шорти', 'Спідниця', 'Штани', 'Футболка', 'Светр','Блузка','Кофта','Сорочка','Піджак', 'Куртка', 'Плаття'),
 	brand_name_id varchar(50),
-    human_id ENUM ('Чоловічий', 'Жіночий'),
-    color_id ENUM ('Червоний', 'Оранжевий', 'Жовтий', 'Зелений','Голубий', 'Синій', 'Розовий', 'Сірий', 'Чорний', 'Білий', 'Коричневий'),
-    size_id ENUM ('XXS', 'XS', 'S', 'M', 'L', 'XL'),
     amount_id int,                                         -- кількість позицій одного виду
-    price_id DECIMAL(10,2),                                       -- ціна за одну позицію одного виду(без знижки)
     new_price DECIMAL(10,2),                                      -- "Сума" 
-    status_id ENUM ('Акційний', 'Новий', 'Продано'),
-    total_amount int,                                      -- загальна кількість позицій
     discount int,                                          -- знижка(у відсотках)
-    total_discount DECIMAL(10,2),                                    -- знижка(у гривнях, з  мінусом мб)
     card ENUM ('Присутня','Немає'),                        -- є/нема картки на знижку
     discount_existence ENUM ('Є','Немає'),                 -- є/нема знижки
-    total_cost DECIMAL(10,2),                                     -- загальна сума (з знижкою)
 		CONSTRAINT fk_cash_barcode
         FOREIGN KEY (barcode_id) REFERENCES Shop_storage(barcode)
         ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -131,61 +123,52 @@ CREATE TABLE Cash_register (                                                    
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE TABLE Сash_register_receipt (                                                                        -- ЧЕК
+CREATE TABLE Cash_register_receipt (                                                                        -- ЧЕК
     receipt_number INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     sale_date DATETIME DEFAULT CURRENT_TIMESTAMP,  
-    barcode_id char(13) UNIQUE,
-    category_id VARCHAR(50),
-    brand_name_id VARCHAR(50),
-    human_id ENUM ('Man', 'Woman'),
-    size_id VARCHAR(50),
-	price_id double,                                            -- ціна за одну позицію одного виду(без знижки)
-	discount_id int,                                            -- знижка(у відсотках)
-    new_price_id double,                                        -- ціна зі знижкою за 1 товар
-    total_cost_id DOUBLE NOT NULL,                              -- загальна сума (з знижкою)
+    discount_id int,
+    new_price_id DECIMAL(10,2),                                        -- ціна зі знижкою за 1 товар
+    total_cost_id DECIMAL(10,2) NOT NULL,                              -- загальна сума (з знижкою)
 	amount_id int,
     total_amount_id int not null,
     payment_method ENUM('Готівка', 'Картка') DEFAULT "Готівка" NULL, 
     discount_card BOOLEAN NOT NULL DEFAULT FALSE,               -- «Карта на знижку: присутня / немає»
     worker_id INT NOT NULL,       
     status_product ENUM("Оплачено", "Повернено") DEFAULT "Оплачено",  
+    
 		CONSTRAINT fk_receipt_worker
-        FOREIGN KEY (worker_id) REFERENCES Workers(number)
+        FOREIGN KEY (worker_id) REFERENCES Workers(worker_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
+ALTER TABLE Cash_register_receipt
+DROP COLUMN total_cost_id;
+
+ALTER TABLE Cash_register_receipt
+DROP COLUMN total_amount_id;
 
 CREATE TABLE History_receipts (                                                                             -- ІСТОРІЯ ЧЕКІВ
 	number INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     receipt_number_id INT NOT NULL,
-    sale_date_id DATETIME DEFAULT CURRENT_TIMESTAMP,
     total_cost_id DECIMAL(10,2) NOT NULL,                               -- загальна сума (з знижкою)
     status_product ENUM("Оплачено", "Повернено") DEFAULT "Оплачено",
     -- КНОПКА "ПЕРЕГЛЯНУТИ":
     worker_id INT NOT NULL,
 	payment_method_id ENUM('Готівка', 'Картка') NOT NULL,
-	number int NOT NULL AUTO_INCREMENT PRIMARY KEY,
     product_id int NOT NULL,
     barcode_id char(13), -- каса
-    category_id VARCHAR(50), -- чек
 	brand_name_id VARCHAR(50), -- чек
-	human_id ENUM ('Чоловічий', 'Жіночий'), -- чек
-    size_id VARCHAR(50), -- чек
     amount_id int,
     price_id DECIMAL(10,2) NOT NULL,                                    -- ціна за одну позицію
 	new_price_id DECIMAL(10,2) NOT NULL,                                -- ціна зі знижкою за 1 товар
-    line_total DECIMAL(12,2) GENERATED ALWAYS AS (ROUND(amount_id * new_price_id, 2)) STORED,
+    -- line_total DECIMAL(12,2) GENERATED ALWAYS AS (ROUND(amount_id * new_price_id, 2)) STORED,                            -- ПОТРІБНО ВИДАЛИТИ
     
 		CONSTRAINT uq_receipt_product UNIQUE (receipt_number_id, product_id),
-		CONSTRAINT chk_item_amount CHECK (amount > 0),
+		CONSTRAINT chk_item_amount CHECK (amount_id > 0),
 		CONSTRAINT chk_item_price CHECK (price_id >= 0),
         CONSTRAINT chk_item_discount CHECK (new_price_id >= 0 AND new_price_id <= price_id),
     
-		CONSTRAINT fk_history_product
-        FOREIGN KEY (product_id) REFERENCES Shop_storage(barcode)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
-        
 		CONSTRAINT fk_history_barcode
-        FOREIGN KEY (barcode_id) REFERENCES Сash_register_receipt(barcode_id)
+        FOREIGN KEY (barcode_id) REFERENCES Shop_storage(barcode)                                                
         ON DELETE RESTRICT ON UPDATE CASCADE,
         
 		CONSTRAINT fk_history_brand
@@ -194,8 +177,14 @@ CREATE TABLE History_receipts (                                                 
         
         CONSTRAINT fk_worker_id
         FOREIGN KEY (worker_id) REFERENCES Workers(worker_id)
+        ON DELETE RESTRICT ON UPDATE CASCADE,
+
+        CONSTRAINT fk_worker_product_id
+        FOREIGN KEY (product_id) REFERENCES Shop_storage(product_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
+ALTER TABLE History_receipts DROP COLUMN total_cost_id;
+ALTER TABLE History_receipts MODIFY worker_id INT NULL;
 
 create table Product_return(                                                                                -- ЗАЯВА НА ПОВЕРНЕННЯ ТОВАРУ
 	return_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -221,10 +210,6 @@ create table Product_return(                                                    
     
 		CONSTRAINT fk_return_receipt
         FOREIGN KEY (receipt_number_id) REFERENCES Cash_register_receipt(receipt_number)
-        ON DELETE RESTRICT ON UPDATE CASCADE,
-        
-        CONSTRAINT fk_return_receipt
-        FOREIGN KEY (receipt_number_id) REFERENCES Cash_register_receipt (receipt_number)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
@@ -246,7 +231,7 @@ CREATE TABLE Promotions (                                                       
     
 		CONSTRAINT chk_promo_dates  CHECK (end_date >= start_date),
         
-		CONSTRAINT fk_promo_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(supplier_id)  ON DELETE RESTRICT ON UPDATE RESTRICT
+		CONSTRAINT fk_promo_supplier FOREIGN KEY (supplier_id) REFERENCES Suppliers(number)  ON DELETE RESTRICT ON UPDATE RESTRICT
 );
 
 CREATE TABLE Store_hours (                   
@@ -285,7 +270,7 @@ CREATE TABLE Work_shifts (                                                      
 
 CREATE TABLE Purchases (                                                                                     -- ЗАКУПІВЛІ
     purchase_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,         -- №
-    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,    -- Дата
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,    -- Дата
     supplier_id INT NOT NULL,                                    -- Постачальни/Бренд
     status ENUM('Очікується','Отримано') NOT NULL DEFAULT 'Очікується',
     
@@ -297,41 +282,54 @@ CREATE TABLE Purchase_items (                                                   
     purchase_item_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     purchase_id INT NOT NULL,
     barcode_id CHAR(13) NOT NULL,                                -- «Шукати товар по штрихкоду»
-    category_id ENUM('Шорти', 'Спідниця', 'Штани', 'Футболка', 'Светр','Блузка','Кофта','Сорочка','Піджак', 'Куртка', 'Плаття') NULL,                                    -- «Назва товару»
-     brand_name_id varchar(50),
+    category ENUM('Шорти', 'Спідниця', 'Штани', 'Футболка', 'Светр','Блузка','Кофта','Сорочка','Піджак', 'Куртка', 'Плаття') NULL,                                    -- «Назва товару»
+	brand_name_id varchar(50),
     human ENUM ('Чоловічий', 'Жіночий'),
     color ENUM ('Червоний', 'Оранжевий', 'Жовтий', 'Зелений','Голубий', 'Синій', 'Розовий', 'Сірий', 'Чорний', 'Білий', 'Коричневий'),
     size ENUM ('XXS', 'XS', 'S', 'M', 'L', 'XL'),
     quantity INT NOT NULL,                                      
     price_id DECIMAL(10,2) NOT NULL,                        
-    line_total DECIMAL(12,2) GENERATED ALWAYS AS (ROUND(quantity * unit_cost, 2)) STORED,  -- Загальна ціна
+    line_total DECIMAL(12,2) GENERATED ALWAYS AS (ROUND(quantity * price_id, 2)) STORED,  -- Загальна ціна
     
 		CONSTRAINT chk_pi_qty  CHECK (quantity > 0),
         
 		CONSTRAINT chk_pi_price_id CHECK (price_id >= 0),
         
-		CONSTRAINT fk_pi_purchase FOREIGN KEY (purchase_id) REFERENCES purchases(purchase_id)  ON DELETE CASCADE  ON UPDATE CASCADE,
-		
-)
-
-insert into Shop_storage(barcode ,category, brand_name_id, human, color, size, amount, price ,cost_price, status, added_at ) values
-	(2049763927100, 'Штани', 'Bershka', 'Чоловічий', 'Чорний', 'M', 20, 799.00,'Акційний'),
-    (2057830282225, 'Футболка', 'Nike', 'Жіночий', 'Розовий', 'S', 12, 799.00, 'Акційний'),
-    (2615493293404, 'Кофта', 'Lacoste', 'Жіночий', 'Розовий', 'S', 12, 799.00, 'Акційний'),
-    (6583729038372, 'Піджак', 'Zara', 'Чоловічий', 'Коричневий', 'L', 5, 1599.00, 'Новий'),
-    (8649372947362, 'Плаття', 'Bershka', 'Жіночий', 'Червоний', 'XS', 11, 699.00, 'Акційний'),
-    (6749274927648, 'Светр', 'Oysho', 'Чоловічий', 'Зелений', 'XS', 7, 999.00, 'Акційний'),
-    (6342840264842, 'Шорти', 'Zara', 'Чоловічий', 'Синій', 'S', 4, 1399.00, 'Акційний'),
-    (2163926490472, 'Сорочка', 'Massimo Dutti', 'Білий', 'Розовий', 'XL', 13, 1299.00, 'Акційний'),
-    (1478394726483, 'Спідниця', 'Stradivarius', 'Жіночий', 'Голубий', 'XXS', 2, 999.00, 'Новий'),
-    (9262745274932, 'Куртка', 'Stradivarius', 'Чоловічий', 'Чорний', 'M', 6, 1799.00, 'Новий'),
-    (0267647641552, 'Блузка', 'Zara', 'Жіночий', 'Чорний', 'M', 1, 599.00, 'Продано'),
-    (6785674534587, 'Кофта', 'Massimo Dutti', 'Чоловічий', 'Сірий', 'L', 2, 1899.00, 'Продано'),
-    (1321321432546, 'Светр', 'Bershka', 'Жіночий', 'Розовий', 'S', 3, 799.00, 'Продано'),
-	('8948587548342', 'Штани',    'Zara',    'Жіночий', 'Чорний', 'M', 9,  1499.00, 1220.00,'Акційний'),
-    ('5909958687533', 'Шорти',    'Bershka', 'Жіночий', 'Білий',  'M', 8,   799.00, 720.00,'Новий'),
-    ('8726244636140', 'Спідниця', 'Oysho',   'Жіночий', 'Синій',  'M', 10,  599.00,470.00, 'Новий'
+		CONSTRAINT fk_pi_purchase FOREIGN KEY (purchase_id) REFERENCES Purchases(purchase_id)  ON DELETE CASCADE  ON UPDATE CASCADE
 );
+
+CREATE INDEX idx_receipt_sale_date
+    ON Cash_register_receipt (sale_date);
+    
+CREATE INDEX idx_storage_category_status   -- фільтри складу та проданих товарів
+    ON Shop_storage (category, status);    
+    
+CREATE INDEX idx_purchases_created_at    -- список закупівель за період
+    ON Purchases (created_at);
+    
+CREATE INDEX idx_expenses_date              -- витрати у місячній статистиці
+    ON Expenses (expense_date);
+
+insert into Shop_storage(barcode, category, brand_name, human, color, size, amount, price ,cost_price, status) values
+	('2049763927100', 'Штани', 'Bershka', 'Чоловічий', 'Чорний', 'M', 20, 799.00, 500.00,'Акційний'),
+    ('2057830282225', 'Футболка', 'Nike', 'Жіночий', 'Розовий', 'S', 12, 799.00, 500.00, 'Акційний'),
+    ('2615493293404', 'Кофта', 'Lacoste', 'Жіночий', 'Розовий', 'S', 12, 799.00, 500.00,'Акційний'),
+    ('6583729038372', 'Піджак', 'Zara', 'Чоловічий', 'Коричневий', 'L', 5, 1599.00,1200.00, 'Новий'),
+    ('8649372947362', 'Плаття', 'Bershka', 'Жіночий', 'Червоний', 'XS', 11, 699.00, 300.00,'Акційний'),
+    ('6749274927648', 'Светр', 'Oysho', 'Чоловічий', 'Зелений', 'XS', 7, 999.00, 670.00,'Акційний'),
+    ('6342840264842', 'Шорти', 'Zara', 'Чоловічий', 'Синій', 'S', 4, 1399.00,1000.00, 'Акційний'),
+    ('2163926490472', 'Сорочка', 'Massimo Dutti', 'Жіночий', 'Білий', 'XL', 13, 1299.00,1000.00, 'Акційний'),
+    ('1478394726483', 'Спідниця', 'Stradivarius', 'Жіночий', 'Голубий', 'XXS', 2, 999.00, 780.00, 'Новий'),
+    ('9262745274932', 'Куртка', 'Stradivarius', 'Чоловічий', 'Чорний', 'M', 6, 1799.00, 1500.00,'Новий'),
+    ('1267647641552', 'Блузка', 'Zara', 'Жіночий', 'Чорний', 'M', 1, 599.00,450.00, 'Продано'),
+    ('6785674534587', 'Кофта', 'Massimo Dutti', 'Чоловічий', 'Сірий', 'L', 2, 1899.00, 1560.00, 'Продано'),
+    ('1321321432546', 'Светр', 'Bershka', 'Жіночий', 'Жовтий', 'L', 7, 2499.00,2000.00, 'Новий'),
+    ('8948587548342', 'Штани',    'Zara',    'Жіночий', 'Чорний', 'M', 9,  1499.00, 1220.00,'Акційний'),
+    ('5909958687533', 'Шорти',    'Bershka', 'Жіночий', 'Білий',  'M', 8,   799.00, 720.00,'Новий'),
+    ('8726244636140', 'Спідниця', 'Oysho',   'Жіночий', 'Синій',  'M', 10,  599.00,470.00, 'Новий');
+DELETE FROM Shop_storage WHERE product_id > 0;
+ALTER TABLE Shop_storage AUTO_INCREMENT = 1;
+SELECT * FROM Shop_storage ORDER BY product_id;
 
 INSERT INTO Suppliers (supplier_last_name, supplier_first_name, supplier_middle_name, brand_name, supplier_phone, supplier_gmail, country, supplier_start_work, supplier_salary) VALUES
  ('Бондаренко','Олексій','Тарасович',     'Stradivarius', '+380987654321','oleksiy.bond@gmail.com',       'Іспанія',   '2025-09-21', 17000),
@@ -342,21 +340,6 @@ INSERT INTO Suppliers (supplier_last_name, supplier_first_name, supplier_middle_
  ('Кравченко', 'Наталія','Миколаївна',    'Oysho',        '+380738529630','n.kravchenko@oysho-trade.com', 'Китай',     '2023-12-12', 19000),
  ('Бойко',     'Сергій', 'Петрович',      'Massimo Dutti','+380976543210','s.boyko@dutti-group.com',      'Італія',    '2026-05-11', 22000),
  ('Лисенко',   'Марія',  'Сергіївна',     'Puma',         '+380683216549','m.lysenko@puma-distrib.com',   'Бангладеш', '2024-08-31', 18000);
-
-/*
-UPDATE Shop_storage
- SET cost_price = CASE product_id
-         WHEN 1 THEN 480.00  WHEN 2 THEN 650.00  WHEN 3 THEN 1500.00 WHEN 4 THEN 606.08
-         WHEN 5 THEN 430.00  WHEN 6 THEN 700.00  WHEN 7 THEN 800.00  WHEN 8 THEN 650.00
-         WHEN 9 THEN 710.00  WHEN 10 THEN 600.00 WHEN 11 THEN 330.00 WHEN 12 THEN 1100.00
-         WHEN 13 THEN 450.00 END,
-     added_at = CASE product_id
-         WHEN 1 THEN '2026-08-15' WHEN 2 THEN '2026-08-20' WHEN 3 THEN '2026-10-25' WHEN 4 THEN '2026-10-28'
-         WHEN 5 THEN '2026-07-10' WHEN 6 THEN '2026-07-12' WHEN 7 THEN '2026-06-30' WHEN 8 THEN '2026-08-01'
-         WHEN 9 THEN '2026-10-30' WHEN 10 THEN '2026-11-01' WHEN 11 THEN '2026-09-20' WHEN 12 THEN '2026-09-22'
-         WHEN 13 THEN '2026-09-25' END
- WHERE product_id BETWEEN 1 AND 13;
- */
 
 INSERT INTO Cash_register (
     barcode_id,
@@ -415,7 +398,7 @@ INSERT INTO Screens (screen_id, screen_name) VALUES
  (22, 'Пошук товару по штрихкоду'),
  (23, 'Внесення нового товару');
  
- INSERT INTO role_screens (role_id, screen_id) VALUES
+ INSERT INTO Role_screens (role_id, screen_id) VALUES
  (1,1),(2,1),(3,1),(4,1),(5,1), (1,2),(2,2),(3,2),
  (1,3),(2,3),
  (1,4),(2,4),(4,4),(5,4),
@@ -437,6 +420,12 @@ INSERT INTO Screens (screen_id, screen_name) VALUES
  ('2026-11-01', 'Комунальні послуги',   8000.00),
  ('2026-11-01', 'Реклама',              6000.00),
  ('2026-11-01', 'Господарські витрати', 4000.00); 
+ 
+ALTER TABLE Workers
+ADD COLUMN birth_date DATE;
+
+ALTER TABLE Workers
+ADD COLUMN passport_number CHAR(9) NOT NULL UNIQUE;
 
 INSERT INTO Workers (worker_last_name, worker_first_name, worker_middle_name, position_id, worker_phone, worker_gmail, birth_date, passport_number, worker_start_work, worker_finish_work, worker_salary) VALUES
  ('Андріїшин', 'Діана',  'Василівна',     1,'+380501110001','owner@fashion-clothes.example',   '1990-05-14','001000001','2017-07-01',NULL,        60000),
@@ -521,7 +510,7 @@ INSERT INTO Workers (worker_last_name, worker_first_name, worker_middle_name, po
   (8, 13, 1, 1299.00, 1299.00),
   (8,  8, 1, 1299.00, 1299.00),
   (9,  4, 1, 1599.00, 1359.15),
-  (10,14, 1, 1499.00, 1299.00),     -- чек № 10 з макета Е18: 1299 + 500 + 400 = 2199
+  (10,14, 1, 1499.00, 1299.00),     -- чек № 10 
   (10,15, 1,  799.00,  500.00),
   (10,16, 1,  599.00,  400.00),
   (11, 9, 1,  999.00,  999.00),     -- чек повернено
@@ -535,17 +524,15 @@ INSERT INTO Workers (worker_last_name, worker_first_name, worker_middle_name, po
  (3, '5900000000013', 'Футболка', 'Puma',          'Чоловічий', 'Чорний',     'M',   100,  550.00),   -- 55 000,00
  (4, '2163926490472', 'Сорочка',  'Massimo Dutti', 'Жіночий',   'Білий',      'XL',   80,  650.00),   -- 52 000,00
  (5, '2057830282225', 'Футболка', 'Nike',          'Жіночий',   'Розовий',    'S',   100,  650.00),   -- 65 000,00
- (6, '2615493293404', 'Кофта',    'Lacoste',       'Жіночий',   'Жовтий',     'L',    10, 1500.00),   -- 15 000 + 7 648 = 22 648,00
+ (6, '2615493293404', 'Кофта',    'Lacoste',       'Жіночий',   'Жовтий',     'L',    10, 1500.00),   -- 22 648,00
  (6, '3600000000019', 'Футболка', 'Lacoste',       'Чоловічий', 'Білий',      'M',     8,  956.00),
  (7, '9262745274932', 'Куртка',   'Stradivarius',  'Чоловічий', 'Чорний',     'M',    50,  600.00),   -- 30 000,00
- (8, '4638746387238', 'Штани',    'Zara',          'Жіночий',   'Чорний',     'L',     8,  799.00),   -- 6 392,00 (Е20) + 60 608,00 = 67 000,00
+ (8, '4638746387238', 'Штани',    'Zara',          'Жіночий',   'Чорний',     'L',     8,  799.00),   -- 67 000,00
  (8, '6583729038372', 'Піджак',   'Zara',          'Чоловічий', 'Коричневий', 'L',   100,  606.08),
  (9, '6749274927648', 'Светр',    'Oysho',         'Чоловічий', 'Зелений',    'XS',   80,  700.00);   -- 56 000,00
 
-
  INSERT INTO Store_hours (weekday, open_time, close_time) VALUES
- (1,'10:00','19:00'), (2,'10:00','19:00'), (3,'10:00','19:00'), (4,'10:00','19:00'),
- (5,'10:00','19:00'), (6,'10:00','17:00'), (7,'10:00','17:00');
+ (1,'10:00','19:00'), (2,'10:00','19:00'), (3,'10:00','19:00'), (4,'10:00','19:00'),(5,'10:00','19:00'), (6,'10:00','17:00'), (7,'10:00','17:00');
 
 INSERT INTO Product_return
  (receipt_number_id, last_name, first_name, middle_name, address, birthday, number_passport, phone,
@@ -592,6 +579,7 @@ INSERT INTO Work_shifts (worker_id, shift_date, start_time, end_time) VALUES
  (9, '2026-11-05', '10:00', '19:00'),
  (9, '2026-11-07', '10:00', '17:00');
  
+ /*
  -- ДОСТУПНІ ЕКРАНИ ДЛЯ ПЕВНОГО ПРАЦІВНИКА -----------------------------------------------
 SELECT 
     s.screen_id AS 'Код',
@@ -641,7 +629,7 @@ LEFT JOIN Shop_storage ss
     ON cr.barcode_id = ss.barcode;
     */
 
-    /*
+	/*
     -- ЧЕК З меню-----------------------------------------------------------------------------------------------
     SELECT
     cr.number AS "№",
@@ -712,7 +700,7 @@ SELECT
     product_id AS "№" ,        
     barcode AS "Штрихкод" ,
     category AS "Категорія",
-    brand_name_id AS "Бренд",
+    brand_name AS "Бренд",
     human AS "Стать",
     color AS "Колір",
     size AS "Розмір",
@@ -728,7 +716,7 @@ SELECT
     product_id AS "№" ,        
     barcode AS "Штрихкод" ,
     category AS "Категорія",
-    brand_name_id AS "Бренд",
+    brand_name AS "Бренд",
     human AS "Стать",
     color AS "Колір",
     size AS "Розмір",
@@ -736,7 +724,7 @@ SELECT
     price AS "Ціна",                                              
     status AS "Статус"
 FROM Shop_storage WHERE
-        brand_name_id like "Zara" AND price BETWEEN 1000 AND 2000;
+        brand_name like "Zara" AND price BETWEEN 1000 AND 2000;
 */
 
 /*
@@ -745,7 +733,7 @@ SELECT
     product_id AS "№" ,        
     barcode AS "Штрихкод" ,
     category AS "Категорія",
-    brand_name_id AS "Бренд",
+    brand_name AS "Бренд",
     human AS "Стать",
     color AS "Колір",
     size AS "Розмір",
@@ -897,6 +885,306 @@ JOIN Suppliers AS s
 WHERE p.purchase_id = 10; 
 */
 /*
+-- ПРАЦІВНИКИ МАГАЗИНУ (ДЛЯ ВЛАСНИКА)---------------------------------------------------------------------------
+SELECT
+    w.worker_id AS "№",
+    CONCAT_WS(' ', w.worker_last_name, w.worker_first_name, w.worker_middle_name) AS "ПІБ",
+    p.position_name AS "Посада",
+    a.login AS "Логін",
+    w.worker_phone AS "Номер телефону",
+    w.worker_gmail AS "Електронна пошта",
+    DATE_FORMAT(w.worker_start_work, '%d.%m.%Y') AS "Дата прийняття на роботу",
+    w.worker_salary AS "Зарплата"
+FROM Workers w
+LEFT JOIN Positions AS p
+    ON w.position_id = p.position_id
+JOIN Accounts AS a
+    ON w.worker_id = a.worker_id;
+
+-- ЗВІЛЬНЕНІ ПРАЦІВНИКИ МАГАЗИНУ (ДЛЯ ВЛАСНИКА)
+SELECT
+    w.worker_id AS "№",
+    CONCAT_WS(' ', w.worker_last_name, w.worker_first_name, w.worker_middle_name) AS "ПІБ",
+    p.position_name AS "Посада",
+    a.login AS "Логін",
+    w.worker_phone AS "Номер телефону",
+    w.worker_gmail AS "Електронна пошта",
+    DATE_FORMAT(w.worker_start_work, '%d.%m.%Y') AS "Дата прийняття на роботу",
+    w.worker_salary AS "Зарплата"
+FROM Workers w
+LEFT JOIN Positions AS p
+ON w.position_id = p.position_id
+JOIN Accounts AS a
+ON w.worker_id = a.worker_id
+WHERE a.is_active IS FALSE;
+*/
+
+
+-- ПРАЦІВНИКИ МАГАЗИНУ (ДЛЯ АДМІНІСТРАТОРА/ЗАСТУПНИКА)
+SELECT
+    w.worker_id AS "№",
+    CONCAT_WS(' ', w.worker_last_name, w.worker_first_name, w.worker_middle_name) AS "ПІБ",
+    p.position_name AS "Посада",
+    a.login AS "Логін",
+    w.worker_phone AS "Номер телефону",
+    w.worker_gmail AS "Електронна пошта",
+    DATE_FORMAT(w.worker_start_work, '%d.%m.%Y') AS "Дата прийняття на роботу",
+    w.worker_salary AS "Зарплата"
+FROM Workers w
+LEFT JOIN Positions AS p
+    ON w.position_id = p.position_id
+JOIN Accounts AS a
+    ON w.worker_id = a.worker_id
+WHERE p.position_name NOT LIKE 'Адміністратор' 
+AND p.position_name NOT LIKE "Заступник адміністратора"
+AND p.position_name NOT LIKE "Власник"
+ORDER BY w.worker_id;
+
+
+/*
+-- ПОШУК ТА РЕДГУВАННЯ ЦІНИ ТОВАРУ------------------------------------------------------------------------------
+-- пошук за штрихкодом
+SELECT 
+    ss.category AS "Назва товару", 
+    ss.brand_name AS "Бренд", 
+    ss.color AS "Колір", 
+    ss.size AS "Розмір",
+    ss.price AS "ЦІНА", 
+    ss.cost_price AS "ЗАКУПІВЕЛЬНА ЦІНА"
+FROM Shop_storage AS ss
+WHERE ss.barcode ='2163926490472';
+-- збереження нової ціни
+
+UPDATE Shop_storage AS ss
+SET price = 749.00
+WHERE barcode = '2163926490472';
+ -- вивід товару уже з новою ціною
+SELECT 
+    ss.category AS "Назва товару", 
+    ss.brand_name AS "Бренд", 
+    ss.color AS "Колір", 
+    ss.size AS "Розмір",
+    ss.price AS "ЦІНА", 
+    ss.cost_price AS "ЗАКУПІВЕЛЬНА ЦІНА"
+FROM Shop_storage AS ss
+WHERE ss.barcode ='2163926490472';
+*/
+
+/*
+-- ВСІ АКЦІЇ------------------------------------------------------------------------------------------------
+SELECT
+    promotion_name AS "Назва акції",
+    discount_type AS "Тип",
+
+    CASE 
+        WHEN discount_type LIKE "Відсоток" THEN CONCAT('-', discount_value, '%')
+        WHEN discount_type LIKE "Фіксована сума" THEN CONCAT('-', discount_value, ' грн.')
+    ELSE 'Не вказано'
+    END AS "Значення",
+
+    CASE 
+        WHEN category_id IS NOT NULL THEN category_id
+        WHEN supplier_id IS NOT NULL THEN brand_name
+    ELSE 'Не вказано'
+    END AS "Категорія/товар",
+
+    DATE_FORMAT(start_date, '%d.%m.%Y') AS "Період дії (початок)",
+    DATE_FORMAT(end_date, '%d.%m.%Y') AS "Період дії (кінець)",
+
+    CASE
+        WHEN start_date <= '2026-11-30' AND end_date >= '2026-11-01' THEN 'Активний'
+        ELSE 'Не активний'
+    END AS "Статус"
+FROM Promotions
+LEFT JOIN Suppliers AS s
+    ON supplier_id = s.number;
+
+-- ТІЛЬКИ АКТИВНІ АКЦІЇ
+SELECT
+    promotion_name AS "Назва акції",
+    discount_type AS "Тип",
+
+    CASE 
+        WHEN discount_type LIKE "Відсоток" THEN CONCAT('-', discount_value, '%')
+        WHEN discount_type LIKE "Фіксована сума" THEN CONCAT('-', discount_value, ' грн.')
+    ELSE 'Не вказано'
+    END AS "Значення",
+
+    CASE 
+        WHEN category_id IS NOT NULL THEN category_id
+        WHEN supplier_id IS NOT NULL THEN brand_name
+    ELSE 'Не вказано'
+    END AS "Категорія/товар",
+
+    DATE_FORMAT(start_date, '%d.%m.%Y') AS "Період дії (початок)",
+    DATE_FORMAT(end_date, '%d.%m.%Y') AS "Період дії (кінець)",
+    'Активний' AS "Статус"
+FROM Promotions
+LEFT JOIN Suppliers AS s
+    ON supplier_id = s.number
+WHERE start_date <= '2026-11-30'AND end_date >= '2026-11-01';
+*/
+
+-- РОБОЧИЙ ГРАФІК ПРАЦІВНИКІВ------------------------------------------------------------------------------------
+/*
+SELECT
+    w.worker_id AS "№",
+    CONCAT_WS(' ', w.worker_last_name, w.worker_first_name, w.worker_middle_name) AS "Працівник",
+    p.position_name AS "Посада",
+    COALESCE(MAX(CASE WHEN ws.shift_date = '2026-11-02'
+        THEN CONCAT(TIME_FORMAT(ws.start_time, '%H:%i'), ' - ', TIME_FORMAT(ws.end_time, '%H:%i')) END), 'ВИХІДНИЙ') AS "Пн 02.11.2026",
+    COALESCE(MAX(CASE WHEN ws.shift_date = DATE_ADD('2026-11-02', INTERVAL 1 DAY)
+        THEN CONCAT(TIME_FORMAT(ws.start_time, '%H:%i'), ' - ', TIME_FORMAT(ws.end_time, '%H:%i')) END), 'ВИХІДНИЙ') AS "Вт 03.11.2026",
+    COALESCE(MAX(CASE WHEN ws.shift_date = DATE_ADD('2026-11-02', INTERVAL 2 DAY)
+        THEN CONCAT(TIME_FORMAT(ws.start_time, '%H:%i'), ' - ', TIME_FORMAT(ws.end_time, '%H:%i')) END), 'ВИХІДНИЙ') AS "Ср 04.11.2026",
+    COALESCE(MAX(CASE WHEN ws.shift_date = DATE_ADD('2026-11-02', INTERVAL 3 DAY)
+        THEN CONCAT(TIME_FORMAT(ws.start_time, '%H:%i'), ' - ', TIME_FORMAT(ws.end_time, '%H:%i')) END), 'ВИХІДНИЙ') AS "Чт 05.11.2026",
+    COALESCE(MAX(CASE WHEN ws.shift_date = DATE_ADD('2026-11-02', INTERVAL 4 DAY)
+        THEN CONCAT(TIME_FORMAT(ws.start_time, '%H:%i'), ' - ', TIME_FORMAT(ws.end_time, '%H:%i')) END), 'ВИХІДНИЙ') AS "Пт 06.11.2026",
+    COALESCE(MAX(CASE WHEN ws.shift_date = DATE_ADD('2026-11-02', INTERVAL 5 DAY)
+        THEN CONCAT(TIME_FORMAT(ws.start_time, '%H:%i'), ' - ', TIME_FORMAT(ws.end_time, '%H:%i')) END), 'ВИХІДНИЙ') AS "Сб 07.11.2026",
+    COALESCE(MAX(CASE WHEN ws.shift_date = DATE_ADD('2026-11-02', INTERVAL 6 DAY)
+        THEN CONCAT(TIME_FORMAT(ws.start_time, '%H:%i'), ' - ', TIME_FORMAT(ws.end_time, '%H:%i')) END), 'ВИХІДНИЙ') AS "Нд 08.11.2026"
+FROM Workers w
+LEFT JOIN Positions p
+    ON p.position_id = w.position_id
+LEFT JOIN Work_shifts ws
+    ON ws.worker_id = w.worker_id
+   AND ws.shift_date BETWEEN '2026-11-02' AND DATE_ADD('2026-11-02', INTERVAL 6 DAY)
+WHERE w.worker_finish_work IS NULL
+  AND p.position_name not like 'Власник'
+  AND (NULL IS NULL OR p.position_name = NULL)
+  AND (NULL IS NULL OR CONCAT_WS(' ', w.worker_last_name, w.worker_first_name, w.worker_middle_name) LIKE CONCAT('%', NULL, '%'))
+GROUP BY w.worker_id, w.worker_last_name, w.worker_first_name, w.worker_middle_name, p.position_name
+ORDER BY w.worker_id;
+
+-- Скільки змін і годин відпрацював кожен за місяць (потрібно і для статистики)
+SELECT CONCAT_WS(' ', w.worker_last_name, w.worker_first_name) AS "Працівник",
+       COUNT(*) AS "Змін",
+       ROUND(SUM(TIME_TO_SEC(TIMEDIFF(ws.end_time, ws.start_time))) / 3600, 1) AS "Годин"
+FROM Work_shifts AS ws
+JOIN Workers AS w ON w.worker_id = ws.worker_id
+WHERE MONTH(ws.shift_date) = 11 AND YEAR(ws.shift_date) = 2026
+GROUP BY w.worker_id, w.worker_last_name, w.worker_first_name
+ORDER BY COUNT(*) DESC;
+*/
+/*
+-- ПОШУК ТОВАРУ ПО ШТРИХКОДУ---------------------------------------------------------------------------------------------
+SELECT 
+    ss.product_id AS "№" ,        
+    ss.barcode AS "Штрихкод" ,
+    ss.category AS "Категорія",
+    ss.brand_name AS "Бренд",
+    ss.human AS "Стать",
+    ss.color AS "Колір",
+    ss.size AS "Розмір",
+    ss.amount AS "Кількість",
+    ss.price AS "Ціна",    
+    ROUND(ss.price * (1 - 15 / 100), 2) AS "Сума",                              
+    ss.status AS "Статус"
+FROM Shop_storage AS ss
+LEFT JOIN Cash_register AS cr
+    ON ss.barcode = cr.barcode_id
+WHERE ss.barcode = '8649372947362';
+*/
+
+-- СТАТИСТИКА МАГАЗИНУ -------------------------------------------------------------------------------------------------------------------
+/*
+SELECT
+    COALESCE((
+        SELECT SUM(total_cost_id)
+        FROM Cash_register_receipt
+        WHERE status_product = 'Оплачено' AND YEAR(sale_date) = 2026 AND MONTH(sale_date) = 11), 0) AS "Загальний виторг",
+    COALESCE((
+        SELECT COUNT(*)
+        FROM Cash_register_receipt
+        WHERE status_product = 'Оплачено' AND YEAR(sale_date) = 2026 AND MONTH(sale_date) = 11), 0) AS "Кількість чеків",
+    COALESCE((
+        SELECT ROUND(AVG(total_cost_id), 2)
+        FROM Cash_register_receipt
+        WHERE status_product = 'Оплачено' AND YEAR(sale_date) = 2026 AND MONTH(sale_date) = 11 ), 0) AS "Середній чек",
+    COALESCE((
+        SELECT SUM(amount_id)
+        FROM History_receipts
+        WHERE status_product = 'Оплачено' AND YEAR(sale_date_id) = 2026 AND MONTH(sale_date_id) = 11 ), 0) AS "Продано одиниць",
+
+
+    COALESCE((
+        SELECT COUNT(*)
+        FROM Product_return
+        WHERE YEAR(return_date) = 2026 AND MONTH(return_date) = 11 ), 0) AS "Повернень",
+    COALESCE((
+        SELECT SUM(amount)
+        FROM Expenses
+        WHERE YEAR(expense_date) = 2026 AND MONTH(expense_date) = 11 ), 0) AS "Витрати",
+
+    COALESCE((
+        SELECT SUM(hr.amount_id * ss.cost_price)
+        FROM History_receipts hr
+        JOIN Shop_storage ss ON ss.barcode = hr.barcode_id
+        WHERE hr.status_product = 'Оплачено' AND YEAR(hr.sale_date_id) = 2026 AND MONTH(hr.sale_date_id) = 11 ), 0) AS "Собівартість проданого",
+
+    ROUND(
+        COALESCE((
+            SELECT SUM(total_cost_id)
+            FROM Cash_register_receipt
+            WHERE status_product = 'Оплачено' AND YEAR(sale_date) = 2026 AND MONTH(sale_date) = 11 ), 0)
+        -
+        COALESCE((
+            SELECT SUM(hr.amount_id * ss.cost_price)
+            FROM History_receipts hr
+            JOIN Shop_storage ss ON ss.barcode = hr.barcode_id
+            WHERE hr.status_product = 'Оплачено' AND YEAR(hr.sale_date_id) = 2026 AND MONTH(hr.sale_date_id) = 11 ), 0), 2) AS "Валовий прибуток",
+
+    ROUND(
+        (COALESCE((
+                SELECT SUM(total_cost_id)
+                FROM Cash_register_receipt
+                WHERE status_product = 'Оплачено' AND YEAR(sale_date) = 2026 AND MONTH(sale_date) = 11 ), 0)
+            -
+            COALESCE((
+                SELECT SUM(hr.amount_id * ss.cost_price)
+                FROM History_receipts hr
+                JOIN Shop_storage ss ON ss.barcode = hr.barcode_id
+                WHERE hr.status_product = 'Оплачено' AND YEAR(hr.sale_date_id) = 2026 AND MONTH(hr.sale_date_id) = 11 ), 0))
+        -
+        COALESCE((
+            SELECT SUM(amount)
+            FROM Expenses
+            WHERE YEAR(expense_date) = 2026 AND MONTH(expense_date) = 11 ), 0), 2) AS "Чистий прибуток",
+
+
+    COALESCE((SELECT SUM(amount) FROM Shop_storage), 0) AS "Усього товарних позицій",
+
+    COALESCE((SELECT SUM(amount) FROM Shop_storage WHERE amount > 0 AND status NOT LIKE 'Продано'), 0) AS "Товарів у наявності",
+
+    COALESCE((SELECT COUNT(*) FROM Shop_storage WHERE amount = 0 OR status = 'Продано'), 0) AS "Товарів немає в наявності",
+
+    COALESCE((
+        SELECT MAX(total_cost_id)
+        FROM Cash_register_receipt
+        WHERE status_product = 'Оплачено' AND YEAR(sale_date) = 2026 AND MONTH(sale_date) = 11 ), 0) AS "Найбільший чек",
+
+    COALESCE((
+        SELECT COUNT(*)
+        FROM Workers
+        WHERE worker_finish_work IS NULL ), 0) AS "Усього працівників",
+
+    COALESCE((
+        SELECT COUNT(*)
+        FROM Work_shifts
+        WHERE YEAR(shift_date) = 2026 AND MONTH(shift_date) = 11), 0) AS "Загальна кількість змін за місяць",
+
+    COALESCE((
+        SELECT COUNT(*)
+        FROM Cash_register_receipt
+        WHERE status_product = 'Оплачено' AND payment_method = 'Готівка' AND YEAR(sale_date) = 2026 AND MONTH(sale_date) = 11 ), 0) AS "Усього оплат готівкою",
+
+    COALESCE((
+        SELECT COUNT(*)
+        FROM Cash_register_receipt
+        WHERE status_product = 'Оплачено'AND payment_method = 'Картка' AND YEAR(sale_date) = 2026 AND MONTH(sale_date) = 11), 0) AS "Усього оплат карткою";
+*/
 
 
 
