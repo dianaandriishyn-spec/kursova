@@ -1,13 +1,13 @@
-CREATE DATABASE new_shop;
+DROP DATABASE IF EXISTS new_shop; 
+CREATE DATABASE new_shop CHARACTER SET utf8mb4;
 USE new_shop;
--- DROP DATABASE IF EXISTS new_shop; 
--- CREATE DATABASE new_shop CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE TABLE Screens (                                                                                      -- екрани системи 
+
+CREATE TABLE Screens (                                                                                    
     screen_id INT NOT NULL PRIMARY KEY,         
     screen_name VARCHAR(60) NOT NULL
 );
 
-create table Suppliers(                                                                                     -- ПОСТАЧАЛЬНИКИ     
+create table Suppliers(                                                                                     
 	number INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     supplier_last_name VARCHAR(50),   -- Прізвище
     supplier_first_name VARCHAR(50),  -- Ім'я
@@ -23,7 +23,7 @@ create table Suppliers(                                                         
 		CONSTRAINT chk_suppliers_salary CHECK (supplier_salary >= 0)
 );
 
-create table Shop_storage(                                                                                  -- СКЛАД
+create table Shop_storage(                                                                                 
 	product_id int NOT NULL AUTO_INCREMENT PRIMARY KEY ,
     barcode char(13) UNIQUE,
     category ENUM('Шорти', 'Спідниця', 'Штани', 'Футболка', 'Светр','Блузка','Кофта','Сорочка','Піджак', 'Куртка', 'Плаття'),
@@ -93,6 +93,12 @@ create table Workers(                                                           
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
+ALTER TABLE Workers
+ADD COLUMN birth_date DATE;
+
+ALTER TABLE Workers
+ADD COLUMN passport_number CHAR(9) NOT NULL UNIQUE;
+
 CREATE TABLE Accounts (                                                                                     -- вхід у систему (Е1)
     account_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     worker_id INT NOT NULL UNIQUE,        
@@ -128,7 +134,7 @@ CREATE TABLE Cash_register_receipt (                                            
     sale_date DATETIME DEFAULT CURRENT_TIMESTAMP,  
     discount_id int,
     new_price_id DECIMAL(10,2),                                        -- ціна зі знижкою за 1 товар
-    total_cost_id DECIMAL(10,2) NOT NULL,                              -- загальна сума (з знижкою)
+    total_cost_id DECIMAL(10,2) NOT NULL DEFAULT 00.00,                              -- загальна сума (з знижкою)
 	amount_id int,
     total_amount_id int not null,
     payment_method ENUM('Готівка', 'Картка') DEFAULT "Готівка" NULL, 
@@ -140,8 +146,6 @@ CREATE TABLE Cash_register_receipt (                                            
         FOREIGN KEY (worker_id) REFERENCES Workers(worker_id)
         ON DELETE RESTRICT ON UPDATE CASCADE
 );
-ALTER TABLE Cash_register_receipt
-DROP COLUMN total_cost_id;
 
 ALTER TABLE Cash_register_receipt
 DROP COLUMN total_amount_id;
@@ -185,6 +189,10 @@ CREATE TABLE History_receipts (                                                 
 );
 ALTER TABLE History_receipts DROP COLUMN total_cost_id;
 ALTER TABLE History_receipts MODIFY worker_id INT NULL;
+ALTER TABLE History_receipts MODIFY payment_method_id ENUM('Готівка', 'Картка') NULL;
+
+ALTER TABLE History_receipts
+ADD COLUMN sale_date_id DATE;
 
 create table Product_return(                                                                                -- ЗАЯВА НА ПОВЕРНЕННЯ ТОВАРУ
 	return_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -275,7 +283,6 @@ CREATE TABLE Purchases (                                                        
     status ENUM('Очікується','Отримано') NOT NULL DEFAULT 'Очікується',
     
     CONSTRAINT fk_purchases_supplier FOREIGN KEY (supplier_id) REFERENCES Suppliers(number) ON DELETE RESTRICT ON UPDATE CASCADE
-    
 );
 
 CREATE TABLE Purchase_items (                                                                            -- "ДОДАТИ ЗАКУПІВЛЮ"
@@ -292,9 +299,7 @@ CREATE TABLE Purchase_items (                                                   
     line_total DECIMAL(12,2) GENERATED ALWAYS AS (ROUND(quantity * price_id, 2)) STORED,  -- Загальна ціна
     
 		CONSTRAINT chk_pi_qty  CHECK (quantity > 0),
-        
 		CONSTRAINT chk_pi_price_id CHECK (price_id >= 0),
-        
 		CONSTRAINT fk_pi_purchase FOREIGN KEY (purchase_id) REFERENCES Purchases(purchase_id)  ON DELETE CASCADE  ON UPDATE CASCADE
 );
 
@@ -309,7 +314,19 @@ CREATE INDEX idx_purchases_created_at    -- список закупівель з
     
 CREATE INDEX idx_expenses_date              -- витрати у місячній статистиці
     ON Expenses (expense_date);
-
+    
+SHOW TABLES;
+INSERT INTO Suppliers (supplier_last_name, supplier_first_name, supplier_middle_name, brand_name, supplier_phone, supplier_gmail, country, supplier_start_work, supplier_salary) VALUES
+ ('Бондаренко','Олексій','Тарасович',     'Stradivarius', '+380987654321','oleksiy.bond@gmail.com',       'Іспанія',   '2025-09-21', 17000),
+ ('Ковальчук', 'Олена',  'Ігорівна',      'Nike',         '+380671234567','o.kovalchuk@nike-supply.com',  'В''єтнам',  '2025-07-07', 18000),
+ ('Шевченко',  'Андрій', 'Володимирович', 'Zara',         '+380934567890','a.shevchenko@inditex.ua',      'Португалія','2020-06-05', 17700),
+ ('Мельник',   'Ірина',  'Василівна',     'Bershka',      '+380683216549','i.melnyk@fashion-logistics.com','Туреччина','2021-08-04', 13000),
+ ('Ткаченко',  'Дмитро', 'Олександрович', 'Lacoste',      '+380951472583','d.tkachenko@lacoste.fr',       'Франція',   '2024-11-23', 20000),
+ ('Кравченко', 'Наталія','Миколаївна',    'Oysho',        '+380738529630','n.kravchenko@oysho-trade.com', 'Китай',     '2023-12-12', 19000),
+ ('Бойко',     'Сергій', 'Петрович',      'Massimo Dutti','+380976543210','s.boyko@dutti-group.com',      'Італія',    '2026-05-11', 22000),
+ ('Лисенко',   'Марія',  'Сергіївна',     'Puma',         '+380683216549','m.lysenko@puma-distrib.com',   'Бангладеш', '2024-08-31', 18000);
+ 
+    
 insert into Shop_storage(barcode, category, brand_name, human, color, size, amount, price ,cost_price, status) values
 	('2049763927100', 'Штани', 'Bershka', 'Чоловічий', 'Чорний', 'M', 20, 799.00, 500.00,'Акційний'),
     ('2057830282225', 'Футболка', 'Nike', 'Жіночий', 'Розовий', 'S', 12, 799.00, 500.00, 'Акційний'),
@@ -324,23 +341,16 @@ insert into Shop_storage(barcode, category, brand_name, human, color, size, amou
     ('1267647641552', 'Блузка', 'Zara', 'Жіночий', 'Чорний', 'M', 1, 599.00,450.00, 'Продано'),
     ('6785674534587', 'Кофта', 'Massimo Dutti', 'Чоловічий', 'Сірий', 'L', 2, 1899.00, 1560.00, 'Продано'),
     ('1321321432546', 'Светр', 'Bershka', 'Жіночий', 'Жовтий', 'L', 7, 2499.00,2000.00, 'Новий'),
-    ('8948587548342', 'Штани',    'Zara',    'Жіночий', 'Чорний', 'M', 9,  1499.00, 1220.00,'Акційний'),
-    ('5909958687533', 'Шорти',    'Bershka', 'Жіночий', 'Білий',  'M', 8,   799.00, 720.00,'Новий'),
+    ('8948587548342', 'Штани', 'Zara',    'Жіночий', 'Чорний', 'M', 9,  1499.00, 1220.00,'Акційний'),
+    ('5909958687533', 'Шорти', 'Bershka', 'Жіночий', 'Білий',  'M', 8,   799.00, 720.00,'Новий'),
     ('8726244636140', 'Спідниця', 'Oysho',   'Жіночий', 'Синій',  'M', 10,  599.00,470.00, 'Новий');
-DELETE FROM Shop_storage WHERE product_id > 0;
-ALTER TABLE Shop_storage AUTO_INCREMENT = 1;
-SELECT * FROM Shop_storage ORDER BY product_id;
 
-INSERT INTO Suppliers (supplier_last_name, supplier_first_name, supplier_middle_name, brand_name, supplier_phone, supplier_gmail, country, supplier_start_work, supplier_salary) VALUES
- ('Бондаренко','Олексій','Тарасович',     'Stradivarius', '+380987654321','oleksiy.bond@gmail.com',       'Іспанія',   '2025-09-21', 17000),
- ('Ковальчук', 'Олена',  'Ігорівна',      'Nike',         '+380671234567','o.kovalchuk@nike-supply.com',  'В''єтнам',  '2025-07-07', 18000),
- ('Шевченко',  'Андрій', 'Володимирович', 'Zara',         '+380934567890','a.shevchenko@inditex.ua',      'Португалія','2020-06-05', 17700),
- ('Мельник',   'Ірина',  'Василівна',     'Bershka',      '+380683216549','i.melnyk@fashion-logistics.com','Туреччина','2021-08-04', 13000),
- ('Ткаченко',  'Дмитро', 'Олександрович', 'Lacoste',      '+380951472583','d.tkachenko@lacoste.fr',       'Франція',   '2024-11-23', 20000),
- ('Кравченко', 'Наталія','Миколаївна',    'Oysho',        '+380738529630','n.kravchenko@oysho-trade.com', 'Китай',     '2023-12-12', 19000),
- ('Бойко',     'Сергій', 'Петрович',      'Massimo Dutti','+380976543210','s.boyko@dutti-group.com',      'Італія',    '2026-05-11', 22000),
- ('Лисенко',   'Марія',  'Сергіївна',     'Puma',         '+380683216549','m.lysenko@puma-distrib.com',   'Бангладеш', '2024-08-31', 18000);
-
+insert into Shop_storage(barcode, category, brand_name, human, color, size, amount, price ,cost_price, status) values
+	('9524235524233', 'Спідниця', 'Massimo Dutti', 'Жіночий', 'Зелений', 'L', 4, 899.00, 690.00,'Новий'),
+	('3124334213321', 'Футболка','Lacoste', 'Чоловічий', 'Чорний', 'M', 3, 1799.00, 1520.00,'Новий'),
+	('3254354352234', 'Шорти', 'Oysho', 'Жіночий', 'Синій', 'S', 10, 699.00, 420.00,'Акційний'),
+	('8908978978987', 'Куртка', 'Bershka', 'Чоловічий', 'Білий', 'XL', 8,  1899.00, 1720.00,'Акційний');
+    
 INSERT INTO Cash_register (
     barcode_id,
     brand_name_id,
@@ -420,12 +430,6 @@ INSERT INTO Screens (screen_id, screen_name) VALUES
  ('2026-11-01', 'Комунальні послуги',   8000.00),
  ('2026-11-01', 'Реклама',              6000.00),
  ('2026-11-01', 'Господарські витрати', 4000.00); 
- 
-ALTER TABLE Workers
-ADD COLUMN birth_date DATE;
-
-ALTER TABLE Workers
-ADD COLUMN passport_number CHAR(9) NOT NULL UNIQUE;
 
 INSERT INTO Workers (worker_last_name, worker_first_name, worker_middle_name, position_id, worker_phone, worker_gmail, birth_date, passport_number, worker_start_work, worker_finish_work, worker_salary) VALUES
  ('Андріїшин', 'Діана',  'Василівна',     1,'+380501110001','owner@fashion-clothes.example',   '1990-05-14','001000001','2017-07-01',NULL,        60000),
@@ -456,13 +460,6 @@ INSERT INTO Workers (worker_last_name, worker_first_name, worker_middle_name, po
  (11, 'rudenko.p',      '0192837465',       FALSE),   
  (12, 'hrytsenko.o',    'o.hryt.passwrd.',       FALSE),
  (13, 'savchuk.r',      'password_savchuk_5',       FALSE);
-
- /*
- INSERT INTO Statistic
- (stat_month, total_revenue, amount_receipts, average_receipt, saled_products, product_returns, cost_of_sold, profit, clean_profit,
-  total_products, products_in_stock, products_not_in_stock, the_biggest_receipt, amount_workers, amount_of_shifts_per_month, pays_cash, pays_card) VALUES
- ('2026-11-01', 185400.00, 426, 435.00, 583, 5, 92000.00, 93400.00, 55400.00, 850, 720, 95, 3500.00, 8, 120, 160, 249);
-*/
 
  INSERT INTO Purchases (created_at, supplier_id, status) VALUES
  ('2026-10-26 10:00:00', 1, 'Отримано'),     -- 1  Stradivarius
@@ -516,7 +513,20 @@ INSERT INTO Workers (worker_last_name, worker_first_name, worker_middle_name, po
   (11, 9, 1,  999.00,  999.00),     -- чек повернено
   (12, 8, 1, 1299.00, 1250.00),
   (13, 3, 1, 2499.00, 2499.00);
-
+INSERT INTO History_receipts
+ (receipt_number_id, product_id, amount_id, price_id, new_price_id) VALUES
+  (14,  4, 1, 1599.00, 1359.15),   
+  (14, 16, 1,  599.00,  509.15),
+  (15, 10, 1, 1799.00, 1799.00),
+  (16,  5, 1,  699.00,  559.20),   
+  (16, 15, 1,  799.00,  799.00),
+  (17, 14, 1, 1499.00, 1299.00),   
+  (17,  9, 1,  999.00,  999.00),
+  (18,  2, 1,  799.00,  799.00),
+  (19,  7, 1, 1399.00, 1189.15),   
+  (19,  8, 1, 1299.00, 1104.15),
+  (20,  6, 1,  999.00,  999.00),
+  (20,  1, 2,  799.00,  799.00);
 
  INSERT INTO Purchase_items (purchase_id, barcode_id, category, brand_name_id, human, color, size, quantity, price_id) VALUES
  (1, '1478394726483', 'Спідниця', 'Stradivarius',  'Жіночий',   'Голубий',    'XXS',  50,  710.00),   -- 35 500,00
